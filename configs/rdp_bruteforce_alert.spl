@@ -1,0 +1,9 @@
+index=wineventlog sourcetype="WinEventLog:Security" EventCode=4625
+| eval target_user=coalesce(TargetUserName, Account_Name)
+| eval src_ip=coalesce(Source_Network_Address, IpAddress, src)
+| where isnotnull(target_user)
+| bin _time span=2m
+| stats count as failed_attempts min(_time) as first_seen max(_time) as last_seen values(Failure_Reason) as failure_reason values(Logon_Type) as logon_type by _time, target_user, src_ip, host
+| where failed_attempts > 5
+| convert ctime(first_seen) ctime(last_seen)
+| sort - failed_attempts
